@@ -217,3 +217,58 @@ def test_failed_api_registration(
         assert isinstance(detail.get("field"), str) and detail["field"].strip()
         message = detail.get("message")
         assert isinstance(message, str) and message.strip()
+
+
+def test_get_events_returns_successful_paginated_response() -> None:
+    """Register a temporary user, then verify the authenticated events response."""
+    registration = REGISTER_TEST_DATA["valid_registration"]
+    generated_email = registration["email_template"].format(
+        unique=uuid.uuid4().hex[:10]
+    )
+    registration_response = post_json(
+        REGISTER_URL,
+        {
+            "email": generated_email,
+            "password": registration["password"],
+        },
+    )
+
+    assert registration_response.status_code == 201
+    registration_data: dict[str, Any] = registration_response.json()
+    token = registration_data.get("token")
+    assert isinstance(token, str) and token.strip()
+
+    response = requests.get(
+        "https://api.eventhub.rahulshettyacademy.com/api/events",
+        params={"page": 1, "limit": 10},
+        headers={
+            **REQUEST_HEADERS,
+            "Authorization": f"Bearer {token}",
+        },
+        timeout=REQUEST_TIMEOUT,
+    )
+
+    assert response.status_code == 200
+    response_data: dict[str, Any] = response.json()
+
+    assert response_data.get("success") is True
+
+    events = response_data.get("data")
+    assert isinstance(events, list)
+    for event in events:
+        assert isinstance(event, dict)
+        for field in (
+            "id",
+            "title",
+            "category",
+            "city",
+            "price",
+            "totalSeats",
+            "availableSeats",
+        ):
+            assert field in event
+
+    pagination = response_data.get("pagination")
+    assert isinstance(pagination, dict)
+    for field in ("total", "page", "limit", "totalPages"):
+        assert field in pagination
