@@ -1,0 +1,23 @@
+{
+  "valid_registration": {
+    "email_template": "qa_reg_{unique}@example.com",
+    "password": "RegisterTest123!"
+  },
+  "negative_cases": [
+    {
+      "name": "invalid_email_format",
+      "email": "not-an-email",
+      "password": "$registration_password"
+    },
+    {
+      "name": "too_short_password",
+      "email": "$unique_email",
+      "password": "short"
+    },
+    {
+      "name": "duplicate_existing_email",
+      "email": "$login_email",
+      "password": "$login_password"
+    }
+  ]
+}
