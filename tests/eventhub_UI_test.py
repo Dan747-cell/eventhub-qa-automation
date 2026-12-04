@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from pages.event_filter_page import EventFilterPage
+from pages.event_page import EventPage
 from pages.login_page import LoginPage
 
 
@@ -112,3 +113,42 @@ def test_non_matching_search_shows_empty_state(
     expect(event_filter_page.search_input).to_have_value(query)
     expect(event_filter_page.no_events_heading).to_be_visible()
     expect(event_filter_page.no_events_description).to_be_visible()
+
+
+def test_login_add_event_and_verify(
+    page: Page,
+    login_page: LoginPage,
+    valid_user: dict[str, str],
+) -> None:
+    login_page.sign_in(valid_user["email"], valid_user["password"])
+    expect(login_page.sign_in_button).not_to_be_visible(timeout=10_000)
+    expect(login_page.page).not_to_have_url(
+        re.compile(r".*/login/?$"),
+        timeout=10_000,
+    )
+
+    event_page = EventPage(page)
+    event_page.goto_admin_events()
+    event_page.open_new_event_form()
+
+    title = "Christmas"
+    category = "Concert"
+    city = "Budapest"
+    venue = "Concert hall"
+    event_page.add_event(
+        title=title,
+        description="Christmas event",
+        category=category,
+        city=city,
+        venue=venue,
+        event_datetime="2026-12-06T13:17",
+        price="10",
+        total_seats="10",
+    )
+
+    created_event = event_page.event_row(title)
+    expect(created_event).to_be_visible(timeout=10_000)
+    expect(created_event).to_contain_text(title, timeout=10_000)
+    expect(created_event).to_contain_text("Concert", timeout=10_000)
+    expect(created_event).to_contain_text("Budapest", timeout=10_000)
+    expect(created_event).to_contain_text("$10", timeout=10_000)
